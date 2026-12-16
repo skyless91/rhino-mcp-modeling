@@ -1,13 +1,12 @@
-# `rhino-mcp-modeling` (v2.1.0) — Antigravity Plugin for Rhino 9 + Grasshopper 1 & 2
-
-**Author:** Alonso Gordillo Díaz | **Version:** 2.1.0 | **Last updated:** 2026-12-16
+# `rhino-mcp-modeling` (v2.1.0) — Rhino 9 + Grasshopper 1 & 2 Skill & Plugin
 
 [![Rhino 9](https://img.shields.io/badge/Rhino-9_MCP-1f4e79.svg)](https://www.rhino3d.com/)
+[![Agents](https://img.shields.io/badge/Agents-Claude_Code_%7C_Codex_%7C_Antigravity-6f42c1.svg)](#installation--quick-start)
 [![Python](https://img.shields.io/badge/Python-3.x_(_CPython_&_RhinoCommon_)-3776ab.svg)](https://www.python.org/)
 [![Grasshopper](https://img.shields.io/badge/Grasshopper-1_%26_2_Unified-2e7d32.svg)](./skills/rhino-mcp-modeling/references/grasshopper-workflows.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
-A production-oriented **Antigravity plugin** for **Rhino 9 MCP** (`RhinoCommon 9`, `CPython 3`, **Grasshopper 1**, and **Grasshopper 2**) that turns an AI coding agent into a disciplined CAD/BIM/DFM operator with transactional `Undo`, semantic `UserString` memory, automated geometric auditing, multi-view visual QA, and a unified GH1/GH2 parametric bridge.
+A production-oriented **Agent Skill & Plugin** for **Rhino 9 MCP** (`RhinoCommon 9`, `CPython 3`, **Grasshopper 1**, and **Grasshopper 2**) compatible with **Claude Code**, **OpenAI Codex**, and **Antigravity**. It turns your coding agent into a disciplined CAD/BIM/DFM operator with transactional `Undo`, semantic `UserString` memory, automated geometric auditing, multi-view visual QA, and a unified GH1/GH2 parametric bridge.
 
 ---
 
@@ -38,10 +37,68 @@ Each benchmark compared the agent **with `rhino-mcp-modeling`** against an isola
 
 ---
 
+## Installation & Quick Start
+
+### Prerequisites
+- **Rhino 9** with the **RhinoMCP** server running (default port `10500`).
+- **Python 3** (standard library only for `rhino_gh_bridge.py`; `RhinoCommon` runs inside Rhino's embedded CPython 3).
+
+### Option 1 — Claude Code & OpenAI Codex (Global or Project-Local)
+
+Clone the repository and run the cross-agent installer (`install.ps1` on Windows, `install.sh` on macOS/Linux):
+
+**Windows (PowerShell):**
+```powershell
+git clone https://github.com/skyless91/rhino-mcp-modeling.git
+cd rhino-mcp-modeling
+
+# Install global skills for Claude Code (~/.claude/skills) & Codex (~/.agents/skills)
+# Add -WithRules to also inject the managed rules block into CLAUDE.md and AGENTS.md
+.\install.ps1 -Target claude,codex -WithRules
+```
+
+**macOS / Linux (Bash):**
+```bash
+git clone https://github.com/skyless91/rhino-mcp-modeling.git
+cd rhino-mcp-modeling
+chmod +x install.sh
+
+./install.sh --target claude,codex --with-rules
+```
+
+**Workspace-Local Install or Uninstall:**
+```powershell
+# Install only into a specific project folder
+.\install.ps1 -Target claude,codex -Project C:\path\to\your\project -WithRules
+
+# Clean uninstall
+.\install.ps1 -Target claude,codex -Uninstall
+```
+
+### Option 2 — Antigravity Plugin
+
+Clone directly into Antigravity's plugins directory (or run `.\install.ps1 -Target antigravity`):
+
+```powershell
+git clone https://github.com/skyless91/rhino-mcp-modeling.git "$env:USERPROFILE\.gemini\config\plugins\rhino-mcp-modeling"
+```
+
+*(On macOS/Linux: `~/.gemini/config/plugins/rhino-mcp-modeling`.)*
+
+### Verify Live Connection to Rhino 9 MCP
+
+```bash
+python skills/rhino-mcp-modeling/scripts/rhino_gh_bridge.py --port 10500 context
+```
+
+---
+
 ## Repository Structure
 
 ```text
 rhino-mcp-modeling/
+├── install.ps1                                  # Windows installer (Claude Code, Codex, Antigravity)
+├── install.sh                                   # macOS/Linux installer (Claude Code, Codex, Antigravity)
 ├── plugin.json                                  # Antigravity plugin manifest (v2.1.0)
 ├── README.md
 ├── LICENSE                                      # MIT License
@@ -65,28 +122,6 @@ rhino-mcp-modeling/
             ├── rhino_capture.py                 # Multi-view & multi-mode ViewCapture QA
             ├── rhino_analyzers.py               # slice_floor_plates, analyze_massing, draft, wall thickness, STEP
             └── rhino_gh_bridge.py               # RhinoMCPClient, GraphBuilder (GH1/GH2), gh_audit
-```
-
----
-
-## Installation & Quick Start
-
-### Prerequisites
-- **Rhino 9** with the **RhinoMCP** server running (default port `10500`).
-- **Python 3** (standard library only for `rhino_gh_bridge.py`; `RhinoCommon` runs inside Rhino's embedded CPython 3).
-
-### Install as an Antigravity Plugin
-Clone this repository directly into your Antigravity plugins directory:
-
-```bash
-git clone https://github.com/skyless91/rhino-mcp-modeling.git "%USERPROFILE%\.gemini\config\plugins\rhino-mcp-modeling"
-```
-
-*(On macOS/Linux: `~/.gemini/config/plugins/rhino-mcp-modeling`.)*
-
-### Verify Live Connection to Rhino 9 MCP
-```bash
-python "%USERPROFILE%\.gemini\config\plugins\rhino-mcp-modeling\skills\rhino-mcp-modeling\scripts\rhino_gh_bridge.py" --port 10500 context
 ```
 
 ---
