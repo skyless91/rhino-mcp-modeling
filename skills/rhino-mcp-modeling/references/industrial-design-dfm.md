@@ -56,5 +56,6 @@ Run [scripts/rhino_validator.py](../scripts/rhino_validator.py) and [scripts/rhi
 
 ## 4. Export Readiness Checklist
 
-- **STEP (`.stp`/`.step`) for CNC / Injection Molding:** Keep geometry as analytic NURBS Breps (`IsSolid == True`), confirm document units (`Millimeters`), and verify zero naked edges.
+- **STEP (`.stp`/`.step`) for CNC / Injection Molding:** Keep geometry as analytic NURBS Breps (`IsSolid == True`), confirm document units (`Millimeters`), verify zero naked edges, and pick the appropriate STEP schema (`AP203`, `AP214`, or `AP242`).
 - **STL / 3MF for 3D Printing:** Confirm watertight closed solid (`naked_edge_count == 0`), confirm scale in `Millimeters`, and generate preview mesh with fine chord tolerance (`0.01 mm`–`0.05 mm`) to verify no faceted curves or self-intersections.
+- **Visualization Mesh Formats (`.obj`, `.glb`, `.gltf`):** Remember `.obj` exports convert Rhino `Z-up` to `Y-up`, `.glb` embeds textures in a single binary, and `.gltf` writes external texture files.

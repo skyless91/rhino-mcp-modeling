@@ -1,7 +1,8 @@
 {
   "name": "rhino-mcp-modeling",
   "displayName": "Rhino 9 MCP Modeling & Grasshopper",
-  "version": "2.1.0",
+  "version": "2.2.0",
+  "author": "Alonso Gordillo Díaz",
   "description": "Structured CAD/BIM/DFM modeling, geometric auditing, multi-view visual QA, and unified Grasshopper 1 & 2 workflows for Rhino 9 via RhinoMCP.",
   "suggestedPrompts": [
     "Model a 5-level stepped architectural massing in Rhino 9, audit closed solids, and compute GFA, COS, FAR, and facade orientation areas.",

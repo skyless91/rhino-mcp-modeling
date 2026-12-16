@@ -5,6 +5,8 @@ description: Use when creating, editing, inspecting, or analyzing 3D geometry or
 
 # Rhino 9 MCP Modeling & Grasshopper (v2.1)
 
+**Author:** Alonso Gordillo Díaz | **Version:** 2.1.0 | **Last updated:** 2026-12-16
+
 Never model blind in Rhino 9. Treat Rhino 9 as a stateful CAD kernel requiring grounded units, transactional edits, automated geometric auditing, and visual verification.
 
 ## When to Use

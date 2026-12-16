@@ -380,3 +380,172 @@ def measure_min_clearance(doc, ids_a, ids_b, min_required=None, sample_count=300
         "point_a": best_pt_a,
         "point_b": best_pt_b,
     }
+
+
+def audit_curves(
+    doc=None,
+    obj_ids=None,
+    layer_prefix=None,
+    group=None,
+    gap_tolerance=None,
+    zero_length_tol=0.001,
+    auto_fix=False,
+):
+    """Validate 2D/3D curves for zero-length segments, endpoint gaps, and duplicates."""
+    doc = _resolve_doc(doc)
+    gap_tol = float(gap_tolerance) if gap_tolerance is not None else float(doc.ModelAbsoluteTolerance)
+    zero_tol = float(zero_length_tol)
+
+    settings = Rhino.DocObjects.ObjectEnumeratorSettings()
+    settings.DeletedObjects = False
+    settings.NormalObjects = True
+    settings.HiddenObjects = True
+    settings.LockedObjects = False
+
+    curve_items = []
+    if obj_ids is not None:
+        for raw_id in obj_ids:
+            obj = doc.Objects.FindId(_coerce_guid(raw_id))
+            if obj is not None and not obj.IsDeleted and isinstance(obj.Geometry, Rhino.Geometry.Curve):
+                curve_items.append(obj)
+    else:
+        for obj in doc.Objects.GetObjectList(settings):
+            if obj is None or obj.IsDeleted or not isinstance(obj.Geometry, Rhino.Geometry.Curve):
+                continue
+            if group is not None and obj.Attributes.GetUserString("ai_group") != str(group):
+                continue
+            if layer_prefix is not None:
+                lidx = obj.Attributes.LayerIndex
+                lpath = doc.Layers[lidx].FullPath if 0 <= lidx < doc.Layers.Count else ""
+                if not lpath.startswith(layer_prefix):
+                    continue
+            curve_items.append(obj)
+
+    issues = []
+    endpoints = []
+    valid_curves = []
+    curve_summaries = []
+
+    for obj in curve_items:
+        crv = obj.Geometry
+        length = float(crv.GetLength())
+        is_closed = bool(crv.IsClosed)
+        sid = str(obj.Id)
+        curve_summaries.append({
+            "id": sid,
+            "name": obj.Attributes.Name or "",
+            "length": round(length, 6),
+            "is_closed": is_closed,
+        })
+        if length < zero_tol:
+            issues.append({
+                "type": "zero_length",
+                "severity": "error",
+                "object_ids": [sid],
+                "length": round(length, 6),
+            })
+            continue
+        valid_curves.append((obj, crv, length))
+        if not is_closed:
+            endpoints.append((sid, "start", crv.PointAtStart))
+            endpoints.append((sid, "end", crv.PointAtEnd))
+
+    # Endpoint gap detection
+    seen_gaps = set()
+    fixes = []
+    for i in range(len(endpoints)):
+        id_a, role_a, pt_a = endpoints[i]
+        for j in range(i + 1, len(endpoints)):
+            id_b, role_b, pt_b = endpoints[j]
+            if id_a == id_b:
+                continue
+            dist = pt_a.DistanceTo(pt_b)
+            if 0.0 < dist < gap_tol:
+                key = tuple(sorted([(id_a, role_a), (id_b, role_b)]))
+                if key not in seen_gaps:
+                    seen_gaps.add(key)
+                    mid = Rhino.Geometry.Point3d(
+                        0.5 * (pt_a.X + pt_b.X),
+                        0.5 * (pt_a.Y + pt_b.Y),
+                        0.5 * (pt_a.Z + pt_b.Z),
+                    )
+                    issues.append({
+                        "type": "endpoint_gap",
+                        "severity": "warning",
+                        "object_ids": [id_a, id_b],
+                        "distance": round(float(dist), 6),
+                        "midpoint": [round(mid.X, 6), round(mid.Y, 6), round(mid.Z, 6)],
+                    })
+                    if auto_fix:
+                        fixes.append((id_a, role_a, mid))
+                        fixes.append((id_b, role_b, mid))
+
+    # Duplicate curve detection (matching length + endpoints)
+    seen_dups = set()
+    for i in range(len(valid_curves)):
+        obj_a, crv_a, len_a = valid_curves[i]
+        for j in range(i + 1, len(valid_curves)):
+            obj_b, crv_b, len_b = valid_curves[j]
+            if abs(len_a - len_b) > gap_tol:
+                continue
+            same_dir = (
+                crv_a.PointAtStart.DistanceTo(crv_b.PointAtStart) <= gap_tol
+                and crv_a.PointAtEnd.DistanceTo(crv_b.PointAtEnd) <= gap_tol
+            )
+            rev_dir = (
+                crv_a.PointAtStart.DistanceTo(crv_b.PointAtEnd) <= gap_tol
+                and crv_a.PointAtEnd.DistanceTo(crv_b.PointAtStart) <= gap_tol
+            )
+            if same_dir or rev_dir:
+                mid_a = crv_a.PointAtNormalizedLength(0.5)
+                mid_b = crv_b.PointAtNormalizedLength(0.5)
+                if mid_a.DistanceTo(mid_b) <= gap_tol:
+                    pair = tuple(sorted([str(obj_a.Id), str(obj_b.Id)]))
+                    if pair not in seen_dups:
+                        seen_dups.add(pair)
+                        issues.append({
+                            "type": "duplicate_curve",
+                            "severity": "warning",
+                            "object_ids": list(pair),
+                        })
+
+    fixed_count = 0
+    if auto_fix and fixes:
+        undo_sn = doc.BeginUndoRecord("AI: Auto-fix curve endpoint gaps")
+        try:
+            by_id = {}
+            for oid_str, role, mid_pt in fixes:
+                by_id.setdefault(oid_str, []).append((role, mid_pt))
+            for oid_str, ops in by_id.items():
+                guid = _coerce_guid(oid_str)
+                obj = doc.Objects.FindId(guid)
+                if obj is None or obj.IsDeleted or not isinstance(obj.Geometry, Rhino.Geometry.Curve):
+                    continue
+                nc = obj.Geometry.ToNurbsCurve()
+                if nc is None:
+                    continue
+                changed = False
+                for role, mid_pt in ops:
+                    if role == "start":
+                        changed = nc.SetStartPoint(mid_pt) or changed
+                    elif role == "end":
+                        changed = nc.SetEndPoint(mid_pt) or changed
+                if changed and doc.Objects.Replace(guid, nc):
+                    fixed_count += 1
+        finally:
+            if undo_sn > 0:
+                doc.EndUndoRecord(undo_sn)
+            doc.Views.Redraw()
+
+    return {
+        "ok": True,
+        "passed": len(issues) == 0 and len(curve_items) > 0,
+        "units": str(doc.ModelUnitSystem),
+        "tolerance": float(doc.ModelAbsoluteTolerance),
+        "gap_tolerance": gap_tol,
+        "checked_count": len(curve_items),
+        "issue_count": len(issues),
+        "fixed_count": fixed_count,
+        "issues": issues,
+        "curves": curve_summaries,
+    }

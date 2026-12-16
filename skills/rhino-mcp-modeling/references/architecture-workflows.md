@@ -56,7 +56,7 @@ Before running `Make2D` or exporting 2D vector drawings:
 1. Hide `ARCH::99_Analysis` and any temporary cutters.
 2. Confirm all 3D masses are closed and free of duplicate coincident faces.
 3. Generate clean horizontal floor contours with `slice_floor_plates()` or vertical section curves with `Brep.CreateContourCurves(brep, start_pt, end_pt, interval)`.
-4. Switch to the target named view (`Top`, `Front`, `Right`, or isometric) before invoking `Make2D`, and keep resulting 2D curves on a dedicated `ARCH::2D_Drawings::<ViewName>` layer.
+4. Switch to the target named view (`Top`, `Front`, `Right`, or isometric) before invoking `Make2D`, keep resulting 2D curves on a dedicated `ARCH::2D_Drawings::<ViewName>` layer, and run `rv.audit_curves(__rhino_doc__, layer_prefix="ARCH::2D_Drawings")` before exporting `.dwg`/`.dxf` (AutoCAD `2004`–`2018`).
 
 ## 6. Organic NURBS / Freeform Structures & Canopies
 

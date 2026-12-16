@@ -457,6 +457,112 @@ class RhinoMCPClient(object):
             "graph": graph,
         }
 
+    def gh_auto_layout(self, version="g1", col_spacing=240, row_spacing=110, origin_x=80, origin_y=80):
+        """Reorganize an existing GH1 or GH2 canvas left-to-right via topological sort."""
+        ver = _normalize_version(version)
+        graph = self.gh_inspect(version=ver, include_data=False)
+        positions = compute_topological_layout(
+            graph,
+            col_spacing=col_spacing,
+            row_spacing=row_spacing,
+            origin_x=origin_x,
+            origin_y=origin_y,
+        )
+        if not positions:
+            return {"ok": True, "version": ver, "moved_count": 0, "positions": {}}
+
+        if ver == "g1":
+            script = """
+import json, System, Grasshopper
+doc = Grasshopper.Instances.ActiveCanvas.Document
+pos_map = {pos!r}
+moved = 0
+for obj in doc.Objects:
+    sid = str(obj.InstanceGuid)
+    if sid in pos_map and hasattr(obj, "Attributes") and obj.Attributes is not None:
+        xy = pos_map[sid]
+        obj.Attributes.Pivot = System.Drawing.PointF(float(xy["x"]), float(xy["y"]))
+        obj.Attributes.ExpireLayout()
+        moved += 1
+Grasshopper.Instances.ActiveCanvas.Refresh()
+print(json.dumps({{"moved_count": moved}}))
+""".format(pos=positions)
+        else:
+            script = """
+import json, System, Grasshopper2
+doc = Grasshopper2.UI.Editor.Instance.Canvas.Document
+pos_map = {pos!r}
+moved = 0
+for sid, xy in pos_map.items():
+    obj = doc.Objects.Find(System.Guid(sid))
+    if obj is not None and hasattr(obj, "Attributes") and obj.Attributes is not None:
+        obj.Attributes.Pivot = System.Drawing.PointF(float(xy["x"]), float(xy["y"]))
+        moved += 1
+print(json.dumps({{"moved_count": moved}}))
+""".format(pos=positions)
+
+        res = self.run_python(script)
+        moved_count = 0
+        if isinstance(res, dict) and res.get("stdout"):
+            try:
+                moved_count = int(json.loads(res["stdout"]).get("moved_count", 0))
+            except Exception:
+                pass
+        return {
+            "ok": True,
+            "version": ver,
+            "moved_count": moved_count,
+            "positions": positions,
+        }
+
+
+def compute_topological_layout(graph, col_spacing=240, row_spacing=110, origin_x=80, origin_y=80):
+    """Compute left-to-right {id: {x, y}} positions via longest-path topological BFS."""
+    from collections import deque
+
+    if not isinstance(graph, dict):
+        return {}
+    objects = graph.get("objects") or graph.get("Objects") or []
+    wires = graph.get("wires") or graph.get("Wires") or []
+    ids = [str(o.get("id") or o.get("Id")) for o in objects if (o.get("id") or o.get("Id"))]
+    if not ids:
+        return {}
+
+    id_set = set(ids)
+    in_deg = {nid: 0 for nid in ids}
+    children = {nid: [] for nid in ids}
+    for w in wires:
+        src_obj = w.get("from") or w.get("From") or {}
+        dst_obj = w.get("to") or w.get("To") or {}
+        f_id = str(src_obj.get("id") or src_obj.get("Id") or "")
+        t_id = str(dst_obj.get("id") or dst_obj.get("Id") or "")
+        if f_id in id_set and t_id in id_set and t_id not in children[f_id]:
+            children[f_id].append(t_id)
+            in_deg[t_id] += 1
+
+    layer = {nid: 0 for nid in ids if in_deg[nid] == 0}
+    queue = deque(nid for nid in ids if in_deg[nid] == 0)
+    work_deg = dict(in_deg)
+    while queue:
+        node = queue.popleft()
+        for child in children[node]:
+            work_deg[child] -= 1
+            layer[child] = max(layer.get(child, 0), layer[node] + 1)
+            if work_deg[child] == 0:
+                queue.append(child)
+
+    layer_rows = {}
+    positions = {}
+    for nid in ids:
+        col = layer.get(nid, 0)
+        row = layer_rows.get(col, 0)
+        layer_rows[col] = row + 1
+        positions[nid] = {
+            "x": int(origin_x + col * int(col_spacing)),
+            "y": int(origin_y + row * int(row_spacing)),
+        }
+    return positions
+
 
 class GraphBuilder(object):
     """Declarative left-to-right GH1/GH2 graph builder for apply_graph payloads."""

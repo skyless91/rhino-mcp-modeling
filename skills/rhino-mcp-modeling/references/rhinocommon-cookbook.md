@@ -112,6 +112,10 @@ When you need compiled .NET speed or reusable native Rhino 9 commands, invoke `r
 
 - **Use `.Count`, never `len()` on RhinoCommon collections:** `brep.Faces.Count`, `brep.Edges.Count`, `mesh.Vertices.Count` (`BrepFaceList` and similar .NET collections raise `TypeError` with `len()` in CPython 3).
 - **Use `rh.safe_ray_shoot()` instead of raw `Intersection.RayShoot()`:** Rhino 9 returns `RayShootEvent` objects (requiring `.Point`).
+- **Defaults that bite:**
+  - `Transform.Rotation` and `Transform.Scale` without an explicit pivot operate around the **world origin `(0, 0, 0)`**, not the object's bounding-box center.
+  - Layer/display colors use integers **`[0..255]`**, whereas PBR material channels use floats **`[0.0..1.0]`**.
+  - Validate 2D/3D curves with `rv.audit_curves(doc, gap_tolerance=..., auto_fix=True)` before `Loft`, `Extrude`, or `DWG` export to catch zero-length segments, duplicate curves, and endpoint gaps.
 - **Direct HTTP JSON-RPC to Rhino 9 `rhino-mcp`:** Use `RhinoMCPClient` in [scripts/rhino_gh_bridge.py](../scripts/rhino_gh_bridge.py) (which uses `http.client.HTTPConnection("127.0.0.1", port)` with `Host: localhost:<port>`, avoiding `urllib.request` `HTTP 400 Direct IP access is not allowed`).
 
 ## 9. Complete Runnable Example

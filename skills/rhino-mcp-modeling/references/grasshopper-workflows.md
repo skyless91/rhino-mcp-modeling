@@ -47,6 +47,20 @@ Use this guide when authoring, auditing, or baking parametric **Grasshopper 1 (`
 - **Non-empty `src` on pure parameters:** When wiring from a Number Slider or pure Geometry param, pass `src=""` or `src="0"`.
 - **Accidental wire stacking:** Both `apply_graph` and `connect_many` replace existing destination wires by default (`replace=True`); keep `replace=True` when updating graphs so stale wires don't accumulate.
 - **Destructive `clear_canvas` guard:** `g1_clear_canvas` and `g2_clear_canvas` do nothing unless `confirm=True` is explicitly passed.
+- **Messy existing `.gh` canvases:** Call `client.gh_auto_layout(version="g1"|"g2")` to automatically reorganize existing nodes left-to-right via topological sort.
+
+## 5. Verified GH1 ↔ GH2 Component Equivalences (Rhino 9)
+
+| Concept | Grasshopper 1 (`g1_*`) | Grasshopper 2 (`g2_*`) |
+| :--- | :--- | :--- |
+| Domain / Interval | `Construct Domain` (`Maths/Domain`) | `Interval From Limits` (`Vector/Interval`) |
+| Numeric Sequence | `Range` (`D`, `N` = steps) | `Range From Limits` (`Start`, `End`, `Steps` = `N-1`) |
+| Angle Input | `Radians` (`Degrees` → `Radians`) | `Angle Degrees` (`Degrees` → `Angle`) |
+| Point from XYZ | `Construct Point` (`X`, `Y`, `Z`) | `Point XYZ` (`x`, `y`, `z`) |
+| Base Plane | `XY Plane` (`Origin`) | `World XY` (`Origin`) |
+| Plane Rotation | `Rotate Plane` (`Plane`, `Angle`) | `Rotate Plane` (`Plane`, `Angle`) |
+| Parametric Box | `Domain Box` (`Base`, `X`, `Y`, `Z`) | `Box From Intervals` (`Pl`, `Xi`, `Yi`, `Zi`) |
+| Constant Value | `Panel` (`UserText`) | `Number` (`o.Set(System.Array[System.Double]([val]))`) |
 
 ## 6. Complete Runnable Example (Dual GH1 / GH2)
 

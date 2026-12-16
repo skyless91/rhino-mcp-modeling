@@ -1,4 +1,4 @@
-# `rhino-mcp-modeling` (v2.1.0) — Rhino 9 + Grasshopper 1 & 2 Skill & Plugin
+# `rhino-mcp-modeling` (v2.2.0) — Rhino 9 + Grasshopper 1 & 2 Skill & Plugin
 
 [![Rhino 9](https://img.shields.io/badge/Rhino-9_MCP-1f4e79.svg)](https://www.rhino3d.com/)
 [![Agents](https://img.shields.io/badge/Agents-Claude_Code_%7C_Codex_%7C_Antigravity-6f42c1.svg)](#installation--quick-start)
@@ -40,7 +40,7 @@ Each benchmark compared the agent **with `rhino-mcp-modeling`** against an isola
 ## Installation & Quick Start
 
 ### Prerequisites
-- **Rhino 9** with the **RhinoMCP** server running (default port `10500`).
+- **Rhino 9** with the native HTTP **RhinoMCP** server running (default port `10500`). *(Note: this skill targets Rhino 9's built-in HTTP JSON-RPC MCP server on port `10500`, not external Rhino 7/8 TCP socket servers on port `1999`.)*
 - **Python 3** (standard library only for `rhino_gh_bridge.py`; `RhinoCommon` runs inside Rhino's embedded CPython 3).
 
 ### Option 1 — Claude Code & OpenAI Codex (Global or Project-Local)
@@ -118,10 +118,10 @@ rhino-mcp-modeling/
         │   └── grasshopper-workflows.md         # Unified GH1 (g1_*) & GH2 (g2_*) graphs & Bake
         └── scripts/
             ├── rhino_helpers.py                 # UndoTransaction, ensure_layer, UserString, GUID replace, Loft
-            ├── rhino_validator.py               # audit_objects, check_clashes, measure_min_clearance
+            ├── rhino_validator.py               # audit_objects, audit_curves, check_clashes, measure_min_clearance
             ├── rhino_capture.py                 # Multi-view & multi-mode ViewCapture QA
             ├── rhino_analyzers.py               # slice_floor_plates, analyze_massing, draft, wall thickness, STEP
-            └── rhino_gh_bridge.py               # RhinoMCPClient, GraphBuilder (GH1/GH2), gh_audit
+            └── rhino_gh_bridge.py               # RhinoMCPClient, GraphBuilder (GH1/GH2), gh_audit, gh_auto_layout
 ```
 
 ---
