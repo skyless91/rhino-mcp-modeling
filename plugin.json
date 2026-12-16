@@ -1,0 +1,11 @@
+{
+  "name": "rhino-mcp-modeling",
+  "displayName": "Rhino 9 MCP Modeling & Grasshopper",
+  "version": "2.1.0",
+  "description": "Structured CAD/BIM/DFM modeling, geometric auditing, multi-view visual QA, and unified Grasshopper 1 & 2 workflows for Rhino 9 via RhinoMCP.",
+  "suggestedPrompts": [
+    "Model a 5-level stepped architectural massing in Rhino 9, audit closed solids, and compute GFA, COS, FAR, and facade orientation areas.",
+    "Design an injection-molded handheld enclosure in Rhino 9 with 3° draft, 2.2 mm shell, fillets, PCB keep-out clearance, and full DFM/STEP readiness audit.",
+    "Build a parametric louver facade in Grasshopper 1 and Grasshopper 2 with live sliders, bake to ARCH layers, and audit solid integrity and minimum clearance."
+  ]
+}
